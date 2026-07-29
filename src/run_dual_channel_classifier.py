@@ -20,6 +20,8 @@ from graph_bert_encoder import ASTToGraphBert
 
 logger = logging.getLogger(__name__)
 
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 MODEL_CLASSES = {'roberta': (RobertaConfig, DualChannelClassifier, RobertaTokenizer)}
 
 EXPECTED_PROJECTS = ["camel", "jedit", "lucene", "poi", "synapse", "xalan", "xerces"]
@@ -382,19 +384,26 @@ def evaluate_on_test_set(args, model, tokenizer, epoch=None):
 
 
 def load_examples(data_file):
-    """加载数据"""
+    """Load data, resolving relative paths from the repository root."""
     processor = processors['codesearch']()
-    return processor.get_train_examples('.', data_file)
+    data_path = data_file
+    if not os.path.isabs(data_path):
+        data_path = os.path.join(REPO_ROOT, data_path)
+    data_path = os.path.normpath(data_path)
+    return processor.get_train_examples(
+        os.path.dirname(data_path),
+        os.path.basename(data_path),
+    )
 
 
 def main():
     parser = argparse.ArgumentParser()
 
     # 必需参数
-    parser.add_argument("--data_file", required=True, help="数据文件路径")
+    parser.add_argument("--data_file", required=True, help="数据文件路径；相对路径基于仓库根目录解析")
     parser.add_argument("--model_name_or_path", default="hf_codebert_base", help="预训练模型路径")
     parser.add_argument("--output_dir", required=True, help="输出目录")
-    parser.add_argument("--test_file", default=None, help="外部测试集文件路径")
+    parser.add_argument("--test_file", default=None, help="外部测试集文件路径；相对路径基于仓库根目录解析")
     
     # 训练参数
     parser.add_argument("--batch_size", default=8, type=int, help="批次大小")

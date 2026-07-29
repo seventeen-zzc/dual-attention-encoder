@@ -21,9 +21,9 @@
    - 支持多种融合策略
    - 端到端训练
 
-3. **训练脚本** (`src/run_dual_channel.py`)
-   - 基于原始run_classifier.py修改
+3. **训练脚本** (`src/run_dual_channel_classifier.py`)
    - 支持双通道数据加载
+   - 支持 5 折交叉验证或独立测试集评估
    - 兼容原始数据集格式
 
 ## 安装依赖
@@ -34,40 +34,28 @@ pip install torch transformers javalang numpy tqdm tensorboardX
 
 ## 使用方法
 
-### 1. 测试模型
+### 1. 使用独立测试集训练与评估
 
 ```bash
-python test_dual_channel.py
+python src/run_dual_channel_classifier.py \
+  --data_file codesearch/go_empty/camel-train.txt \
+  --test_file codesearch/go_empty/camel-test.txt \
+  --model_name_or_path hf_codebert_base \
+  --output_dir runs/camel
 ```
 
-### 2. 单项目训练
+### 2. 运行 5 折交叉验证
+
+省略 `--test_file` 时，脚本会对 `--data_file` 指定的数据执行 5 折交叉验证。
 
 ```bash
-# 使用批处理脚本
-train_dual_channel.bat
-
-# 或直接运行Python脚本
-python src/run_dual_channel.py \
-    --data_dir codesearch/go_empty \
-    --model_type roberta \
-    --model_name_or_path hf_codebert_base \
-    --task_name codesearch \
-    --output_dir model_output_dual_channel_camel \
-    --do_train \
-    --do_eval \
-    --max_seq_length 128 \
-    --num_train_epochs 10 \
-    --learning_rate 1e-5 \
-    --per_gpu_train_batch_size 8 \
-    --fusion_method concat \
-    --train_file camel-train.txt
+python src/run_dual_channel_classifier.py \
+  --data_file codesearch/go_empty/camel-train.txt \
+  --model_name_or_path hf_codebert_base \
+  --output_dir runs/camel-cv
 ```
 
-### 3. 多项目训练
-
-```bash
-train_all_projects_dual_channel.bat
-```
+相对数据路径基于仓库根目录解析；也可以为 `--data_file` 和 `--test_file` 提供绝对路径。
 
 ## 融合方法
 
@@ -126,7 +114,7 @@ label<CODESPLIT>comment<CODESPLIT>class_name<CODESPLIT>code
 ### 训练参数
 - `learning_rate`: 学习率 (默认: 1e-5)
 - `batch_size`: 批次大小 (默认: 8)
-- `num_epochs`: 训练轮数 (默认: 10)
+- `epochs`: 训练轮数 (默认: 5)
 - `max_seq_length`: 最大序列长度 (默认: 512)
 
 ## 输出结果
